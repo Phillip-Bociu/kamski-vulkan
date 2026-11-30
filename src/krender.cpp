@@ -746,6 +746,8 @@ namespace kvk {
             }
         }
         state.swapchainPresentMode = chosenPresentMode;
+        state.swapchainImageUsage  = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
+                                    (surfaceCapabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
 
         logInfo("Presentmode: %d", chosenPresentMode);
 
@@ -845,7 +847,7 @@ namespace kvk {
             .imageColorSpace       = format.colorSpace,
             .imageExtent           = extent,
             .imageArrayLayers      = 1,
-            .imageUsage            = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+            .imageUsage            = state.swapchainImageUsage,
             .imageSharingMode      = (familyCount == 1 ? VK_SHARING_MODE_EXCLUSIVE : VK_SHARING_MODE_CONCURRENT),
             .queueFamilyIndexCount = familyCount,
             .pQueueFamilyIndices   = queueFamilyIndices,
@@ -1371,9 +1373,9 @@ namespace kvk {
             .blendEnable    = VK_FALSE,
             .colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
         };
-        const auto allTargets = colorBlendAttachments.find(-1);
+        const auto                                       allTargets = colorBlendAttachments.find(-1);
         std::vector<VkPipelineColorBlendAttachmentState> attachments(colorAttachmentFormats.size(),
-            allTargets != colorBlendAttachments.end() ? allTargets->second : defaultBlendAttachment);
+                                                                     allTargets != colorBlendAttachments.end() ? allTargets->second : defaultBlendAttachment);
         if(!attachments.empty() && allTargets == colorBlendAttachments.end()) {
             attachments[0] = colorBlendAttachment;
         }

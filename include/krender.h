@@ -463,64 +463,64 @@ namespace kvk {
             SHADER_STAGE_COUNT
         };
 
-        std::string_view                       shaderNames[SHADER_STAGE_COUNT];
-        std::vector<VkSpecializationMapEntry>  specializationConstants[SHADER_STAGE_COUNT];
-        std::vector<std::uint8_t>              specializationConstantData[SHADER_STAGE_COUNT];
+        std::string_view                                             shaderNames[SHADER_STAGE_COUNT];
+        std::vector<VkSpecializationMapEntry>                        specializationConstants[SHADER_STAGE_COUNT];
+        std::vector<std::uint8_t>                                    specializationConstantData[SHADER_STAGE_COUNT];
 
-        std::vector<VkFormat>                  colorAttachmentFormats;
-        VkPipeline                             basePipeline;
-        bool                                   allowDerivatives;
-        u32                                    pushDescriptorIndex = INVALID_ID;
+        std::vector<VkFormat>                                        colorAttachmentFormats;
+        VkPipeline                                                   basePipeline;
+        bool                                                         allowDerivatives;
+        u32                                                          pushDescriptorIndex = INVALID_ID;
 
-        VkPipelineLayout                       pipelineLayout;
-        VkPipelineViewportStateCreateInfo      viewportState;
-        VkPipelineColorBlendAttachmentState    colorBlendAttachment;
+        VkPipelineLayout                                             pipelineLayout;
+        VkPipelineViewportStateCreateInfo                            viewportState;
+        VkPipelineColorBlendAttachmentState                          colorBlendAttachment;
         // -1 supplies the default for all targets; nonnegative keys override individual targets.
         std::unordered_map<int, VkPipelineColorBlendAttachmentState> colorBlendAttachments;
-        VkPipelineColorBlendStateCreateInfo    blendState;
-        VkPipelineVertexInputStateCreateInfo   inputState;
-        VkPipelineDynamicStateCreateInfo       dynamicStateInfo;
-        VkPipelineInputAssemblyStateCreateInfo inputAssembly;
-        VkPipelineMultisampleStateCreateInfo   multisample;
-        VkPipelineDepthStencilStateCreateInfo  depthStencil;
-        VkPipelineRenderingCreateInfo          renderInfo;
-        VkPipelineRasterizationStateCreateInfo rasterizer;
+        VkPipelineColorBlendStateCreateInfo                          blendState;
+        VkPipelineVertexInputStateCreateInfo                         inputState;
+        VkPipelineDynamicStateCreateInfo                             dynamicStateInfo;
+        VkPipelineInputAssemblyStateCreateInfo                       inputAssembly;
+        VkPipelineMultisampleStateCreateInfo                         multisample;
+        VkPipelineDepthStencilStateCreateInfo                        depthStencil;
+        VkPipelineRenderingCreateInfo                                renderInfo;
+        VkPipelineRasterizationStateCreateInfo                       rasterizer;
 
-        PipelineBuilder&                       setPushDescriptor(u32 setIndex);
-        PipelineBuilder&                       addShaders(std::string_view name, VkShaderStageFlags stageFlags);
-        PipelineBuilder&                       clearShaders(VkShaderStageFlags stageFlags = VK_SHADER_STAGE_ALL);
-        PipelineBuilder&                       setInputTopology(VkPrimitiveTopology topology);
-        PipelineBuilder&                       setPrimitiveRestart(bool enable);
-        PipelineBuilder&                       setPolygonMode(VkPolygonMode poly);
-        PipelineBuilder&                       addDynamicState(VkDynamicState state);
-        PipelineBuilder&                       setLineWidth(float width);
-        PipelineBuilder&                       setCullMode(VkCullModeFlags cullMode, VkFrontFace face);
-        PipelineBuilder&                       setDepthClamp(bool enable);
-        PipelineBuilder&                       setDepthBias(float constantFactor, float slopeFactor, float clamp);
-        PipelineBuilder&                       setSampleCount(VkSampleCountFlagBits samples);
-        PipelineBuilder&                       addColorAttachmentFormat(VkFormat format, std::uint32_t count = 1);
-        PipelineBuilder&                       setDepthAttachmentFormat(VkFormat format);
-        PipelineBuilder&                       setStencilAttachmentFormat(VkFormat format);
-        PipelineBuilder&                       setBasePipeline(VkPipeline pipeline);
-        PipelineBuilder&                       setAllowDerivatives(bool allow);
-        PipelineBuilder&                       setPipelineLayout(VkPipelineLayout layout);
+        PipelineBuilder&                                             setPushDescriptor(u32 setIndex);
+        PipelineBuilder&                                             addShaders(std::string_view name, VkShaderStageFlags stageFlags);
+        PipelineBuilder&                                             clearShaders(VkShaderStageFlags stageFlags = VK_SHADER_STAGE_ALL);
+        PipelineBuilder&                                             setInputTopology(VkPrimitiveTopology topology);
+        PipelineBuilder&                                             setPrimitiveRestart(bool enable);
+        PipelineBuilder&                                             setPolygonMode(VkPolygonMode poly);
+        PipelineBuilder&                                             addDynamicState(VkDynamicState state);
+        PipelineBuilder&                                             setLineWidth(float width);
+        PipelineBuilder&                                             setCullMode(VkCullModeFlags cullMode, VkFrontFace face);
+        PipelineBuilder&                                             setDepthClamp(bool enable);
+        PipelineBuilder&                                             setDepthBias(float constantFactor, float slopeFactor, float clamp);
+        PipelineBuilder&                                             setSampleCount(VkSampleCountFlagBits samples);
+        PipelineBuilder&                                             addColorAttachmentFormat(VkFormat format, std::uint32_t count = 1);
+        PipelineBuilder&                                             setDepthAttachmentFormat(VkFormat format);
+        PipelineBuilder&                                             setStencilAttachmentFormat(VkFormat format);
+        PipelineBuilder&                                             setBasePipeline(VkPipeline pipeline);
+        PipelineBuilder&                                             setAllowDerivatives(bool allow);
+        PipelineBuilder&                                             setPipelineLayout(VkPipelineLayout layout);
 
-        PipelineBuilder&                       enableDepthTest(bool depthWriteEnable, VkCompareOp op);
-        PipelineBuilder&                       enableDepthBounds(float minBounds, float maxBounds);
-        PipelineBuilder&                       enableStencilTest(VkCompareOp compareOp, bool enableWriting);
-        PipelineBuilder&                       enableStencilTest(const VkStencilOpState& front, const VkStencilOpState& back);
-        PipelineBuilder&                       enableBlendingAdditive();
-        PipelineBuilder&                       enableBlendingAlpha();
-        PipelineBuilder&                       setColorBlendAttachment(int target, const VkPipelineColorBlendAttachmentState& attachment);
+        PipelineBuilder&                                             enableDepthTest(bool depthWriteEnable, VkCompareOp op);
+        PipelineBuilder&                                             enableDepthBounds(float minBounds, float maxBounds);
+        PipelineBuilder&                                             enableStencilTest(VkCompareOp compareOp, bool enableWriting);
+        PipelineBuilder&                                             enableStencilTest(const VkStencilOpState& front, const VkStencilOpState& back);
+        PipelineBuilder&                                             enableBlendingAdditive();
+        PipelineBuilder&                                             enableBlendingAlpha();
+        PipelineBuilder&                                             setColorBlendAttachment(int target, const VkPipelineColorBlendAttachmentState& attachment);
 
-        PipelineBuilder&                       disableBlending();
+        PipelineBuilder&                                             disableBlending();
 
-        PipelineBuilder&                       addVertexInputAttribute(VkFormat      format,
-                                                                       std::uint32_t offset,
-                                                                       std::uint32_t size);
+        PipelineBuilder&                                             addVertexInputAttribute(VkFormat      format,
+                                                                                             std::uint32_t offset,
+                                                                                             std::uint32_t size);
 
-        PipelineBuilder&                       clearSpecializationConstants(const ShaderStage shaderStage = SHADER_STAGE_COUNT);
-        PipelineBuilder&                       addSpecializationConstantData(const void* data, const std::uint64_t size, std::uint32_t constantId, const ShaderStage shaderStage);
+        PipelineBuilder&                                             clearSpecializationConstants(const ShaderStage shaderStage = SHADER_STAGE_COUNT);
+        PipelineBuilder&                                             addSpecializationConstantData(const void* data, const std::uint64_t size, std::uint32_t constantId, const ShaderStage shaderStage);
         template <typename T>
         PipelineBuilder& addSpecializationConstant(const T& constant, const std::uint32_t constantId, const ShaderStage shaderStage) {
             addSpecializationConstantData(&constant, sizeof(T), constantId, shaderStage);
@@ -629,6 +629,7 @@ namespace kvk {
         VkExtent2D                                    swapchainExtent;
         VkSurfaceFormatKHR                            swapchainImageFormat;
         VkPresentModeKHR                              swapchainPresentMode;
+        VkImageUsageFlags                             swapchainImageUsage;
 
         //
         // Limits

@@ -42,7 +42,7 @@
     do {                                               \
         VkResult result = call;                        \
         if(result != VK_SUCCESS) {                     \
-            logError(#call "failed: %d", int(result)); \
+            logError("{} failed: {}", #call, int(result)); \
             return ReturnCode::UNKNOWN;                \
         }                                              \
     } while(0)

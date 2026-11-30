@@ -36,19 +36,19 @@ namespace kvk {
         void*                                       pUserData) {
         switch(messageSeverity) {
         case VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT: {
-            logInfo("Validation layer: %s", pCallbackData->pMessage);
+            logInfo("Validation layer: {}", pCallbackData->pMessage);
         } break;
 
         case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT: {
-            logWarning("Validation layer: %s", pCallbackData->pMessage);
+            logWarning("Validation layer: {}", pCallbackData->pMessage);
         } break;
 
         case VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT: {
-            logDebug("Validation layer: %s", pCallbackData->pMessage);
+            logDebug("Validation layer: {}", pCallbackData->pMessage);
         } break;
 
         case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT: {
-            logError("Validation layer: %s", pCallbackData->pMessage);
+            logError("Validation layer: {}", pCallbackData->pMessage);
         } break;
 
         default: {
@@ -105,7 +105,7 @@ namespace kvk {
         KAMSKI_PROFILE();
         std::ifstream vs(shaderPath, std::ios::ate | std::ios::binary);
         if(!vs.is_open()) {
-            logError("File %s not found", shaderPath);
+            logError("File {} not found", shaderPath);
             return ReturnCode::FILE_NOT_FOUND;
         }
 
@@ -119,7 +119,7 @@ namespace kvk {
 
     static void reportUnsupportedRequirement(const char* scope, const char* kind, const char* name) {
 #ifdef KAMSKI_DEBUG
-        logError("[%s] Requested Vulkan %s is unsupported: %s", scope, kind, name);
+        logError("[{}] Requested Vulkan {} is unsupported: {}", scope, kind, name);
 #else
         std::fprintf(stderr, "[%s] Requested Vulkan %s is unsupported: %s\n", scope, kind, name);
         std::fflush(stderr);
@@ -255,7 +255,7 @@ namespace kvk {
             bool found = false;
             for(const VkLayerProperties& prop : layerProps) {
                 if(strcmp(prop.layerName, d) == 0) {
-                    logDebug("found %s", d);
+                    logDebug("found {}", d);
                     found = true;
                     supportedLayers.push_back(d);
                     break;
@@ -334,7 +334,7 @@ namespace kvk {
                                            nullptr,
                                            &state.instance);
         if(result != VK_SUCCESS) {
-            logError("Could not initialize vk instance: %d", result);
+            logError("Could not initialize vk instance: {}", result);
             return ReturnCode::UNKNOWN;
         }
         logDebug("Instance created");
@@ -407,7 +407,7 @@ namespace kvk {
                 .pNext = &subgroupProps
             };
             vkGetPhysicalDeviceProperties2(pd, &prop2);
-            logDebug("GPU: %s", prop2.properties.deviceName);
+            logDebug("GPU: {}", prop2.properties.deviceName);
 
             if(prop2.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) {
                 bool          graphicsFamilyFound = false;
@@ -435,12 +435,12 @@ namespace kvk {
 
                 std::uint32_t i = 0;
                 for(const VkQueueFamilyProperties& qf : queueFamilies) {
-                    logInfo("Qfam[%u] queue flags: %u", i, qf.queueFlags);
+                    logInfo("Qfam[{}] queue flags: {}", i, qf.queueFlags);
                     if(qf.queueFlags & VK_QUEUE_TRANSFER_BIT) {
-                        logInfo("Qfam[%u] supports TRANSFER", i);
+                        logInfo("Qfam[{}] supports TRANSFER", i);
                         if(!transferFamilyFound || !dedicatedTransfer) {
                             if(qf.queueFlags == VK_QUEUE_TRANSFER_BIT || qf.queueFlags == (VK_QUEUE_TRANSFER_BIT | VK_QUEUE_SPARSE_BINDING_BIT)) {
-                                logInfo("Qfam[%u] DEDICATED TRANSFER", i);
+                                logInfo("Qfam[{}] DEDICATED TRANSFER", i);
                                 dedicatedTransfer = true;
                             }
                             state.transferFamilyIndex = i;
@@ -449,7 +449,7 @@ namespace kvk {
                     }
 
                     if(qf.queueFlags & VK_QUEUE_GRAPHICS_BIT) {
-                        logInfo("Qfam[%u] supports GRAPHICS", i);
+                        logInfo("Qfam[{}] supports GRAPHICS", i);
                         if(!graphicsFamilyFound) {
                             state.graphicsFamilyIndex = i;
                             graphicsFamilyFound       = true;
@@ -467,7 +467,7 @@ namespace kvk {
                     }
 
                     if(qf.queueFlags & VK_QUEUE_COMPUTE_BIT) {
-                        logInfo("Qfam[%u] supports COMPUTE", i);
+                        logInfo("Qfam[{}] supports COMPUTE", i);
                         if(!computeFamilyFound) {
                             state.computeFamilyIndex = i;
                             computeFamilyFound       = true;
@@ -524,10 +524,10 @@ namespace kvk {
           =====================================*/
         state.device = VK_NULL_HANDLE;
 
-        logInfo("GraphicsFamilyIndex: %u", state.graphicsFamilyIndex);
-        logInfo("PresentFamilyIndex: %u", state.presentFamilyIndex);
-        logInfo("ComputeFamilyIndex: %u", state.computeFamilyIndex);
-        logInfo("TransferFamilyIndex: %u", state.transferFamilyIndex);
+        logInfo("GraphicsFamilyIndex: {}", state.graphicsFamilyIndex);
+        logInfo("PresentFamilyIndex: {}", state.presentFamilyIndex);
+        logInfo("ComputeFamilyIndex: {}", state.computeFamilyIndex);
+        logInfo("TransferFamilyIndex: {}", state.transferFamilyIndex);
         const std::set<std::uint32_t> uniqueQueueFamilies = {
             state.graphicsFamilyIndex,
             state.presentFamilyIndex,
@@ -677,7 +677,7 @@ namespace kvk {
         DynamicStateFeatures::enableCoreFeatures(allDeviceFeatures.features, supportedCoreFeatures);
         DynamicStateFeatures::enableVulkan14Features(features14, supported14Features);
         for(const char* extension : dynamicStateFeatures.extensions) {
-            logInfo("Enabling device extension: %s", extension);
+            logInfo("Enabling device extension: {}", extension);
         }
 
         VkDeviceCreateInfo deviceCreateInfo = {
@@ -749,7 +749,7 @@ namespace kvk {
         state.swapchainImageUsage  = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
                                     (surfaceCapabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
 
-        logInfo("Presentmode: %d", chosenPresentMode);
+        logInfo("Presentmode: {}", static_cast<int>(chosenPresentMode));
 
         VkExtent2D chosenExtent;
 
@@ -1305,7 +1305,7 @@ namespace kvk {
         kvk::ReturnCode               rc                = readShaderFile(vertexSpirv,
                                                                          vertexPath.c_str());
         if(rc != kvk::ReturnCode::OK) {
-            logError("Could not create shader module from %s: %d", vertexPath.c_str(), rc);
+            logError("Could not create shader module from {}: {}", vertexPath.c_str(), static_cast<int>(rc));
             return rc;
         }
 
@@ -1320,7 +1320,7 @@ namespace kvk {
             kvk::ReturnCode rc = readShaderFile(fragmentSpirv,
                                                 fragmentPath.c_str());
             if(rc != kvk::ReturnCode::OK) {
-                logError("Could not create shader module from %s: %d", fragmentPath.c_str(), rc);
+                logError("Could not create shader module from {}: {}", fragmentPath.c_str(), static_cast<int>(rc));
                 return rc;
             }
 
@@ -1461,7 +1461,7 @@ namespace kvk {
         kvk::ReturnCode          rc = readShaderFile(computeSpirv,
                                                      computePath.c_str());
         if(rc != kvk::ReturnCode::OK) {
-            logError("Could not create shader module from %s: %d", computePath.c_str(), rc);
+            logError("Could not create shader module from {}: {}", computePath.c_str(), static_cast<int>(rc));
             return rc;
         }
 
@@ -1793,7 +1793,7 @@ namespace kvk {
                                             poolInfo.queue->submitMutex,
                                             transferFunc);
         if(res != VK_SUCCESS) {
-            logError("transfer failed: %d", res);
+            logError("transfer failed: {}", res);
             return ReturnCode::UNKNOWN;
         }
 
@@ -1902,7 +1902,7 @@ namespace kvk {
                                             poolInfo.queue->submitMutex,
                                             transferFunc);
         if(res != VK_SUCCESS) {
-            logError("transfer failed: %d", res);
+            logError("transfer failed: {}", res);
             return ReturnCode::UNKNOWN;
         }
 
@@ -2199,7 +2199,7 @@ namespace kvk {
                                            VK_TRUE,
                                            1000ull * 1000ull * 1000ull);
             if(res != VK_SUCCESS) {
-                logInfo("Wait for fence failed %d", res);
+                logInfo("Wait for fence failed {}", res);
                 assert(false);
             }
         }
@@ -2220,7 +2220,7 @@ namespace kvk {
         if(result == VK_ERROR_OUT_OF_DATE_KHR) {
             return nullptr;
         } else if(result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {
-            logError("Something gone wrong: %d", result);
+            logError("Something gone wrong: {}", result);
             assert(false);
         }
 
@@ -2271,7 +2271,7 @@ namespace kvk {
                                         1,
                                         &submitInfo,
                                         frame.inFlightFence)) {
-            logError("Queue submit failed: %d", res);
+            logError("Queue submit failed: {}", res);
             return ReturnCode::UNKNOWN;
         }
 
@@ -2347,7 +2347,7 @@ namespace kvk {
         void*    data;
         VkResult vkResult = vmaMapMemory(state.allocator, stagingBuffer.allocation, &data);
         if(vkResult != VK_SUCCESS) {
-            logError("Could not map memory :( %d", vkResult);
+            logError("Could not map memory :( {}", vkResult);
             return rc;
         }
         memcpy(data, vertices.data(), vertexBufferSize);
@@ -2390,7 +2390,7 @@ namespace kvk {
                                         transferFunc);
 
         if(vkResult != VK_SUCCESS) {
-            logError("Immediate submit failed: %d", vkResult);
+            logError("Immediate submit failed: {}", vkResult);
             return ReturnCode::UNKNOWN;
         }
 
@@ -2857,10 +2857,10 @@ namespace kvk {
                            bool                hasSecondaryQueue) {
         KAMSKI_PROFILE();
         vkGetDeviceQueue(state.device, queueFamilyIndex, 0, &queue.handle);
-        logInfo("Queue 0x%llx, flags: %u", (std::uint64_t)queue.handle, flags);
+        logInfo("Queue 0x{:x}, flags: {}", (std::uint64_t)queue.handle, flags);
         if(hasSecondaryQueue) {
             vkGetDeviceQueue(state.device, queueFamilyIndex, 1, &queue.secondaryHandle);
-            logInfo("Queue 0x%llx, flags: %u", (std::uint64_t)queue.secondaryHandle, flags);
+            logInfo("Queue 0x{:x}, flags: {}", (std::uint64_t)queue.secondaryHandle, flags);
         }
 
         queue.familyIndex                             = queueFamilyIndex;
@@ -2951,7 +2951,7 @@ namespace kvk {
             if(!queue.isSlotOccupied[slotIndex]) {
                 queue.isSlotOccupied[slotIndex] = true;
                 queue.freePoolCount--;
-                //logInfo("Qfam: %u, index: %u", queue.familyIndex, slotIndex);
+                //logInfo("Qfam: {}, index: {}", queue.familyIndex, slotIndex);
                 return { &queue, slotIndex };
             }
         }

@@ -273,8 +273,8 @@ namespace kvk {
 
 
     struct PipelineLayoutInfo {
-        vector<VkPushConstantRange>   pushConstantRanges;
-        vector<VkDescriptorSetLayout> layouts;
+        std::vector<VkPushConstantRange>   pushConstantRanges;
+        std::vector<VkDescriptorSetLayout> layouts;
 
         bool                          operator==(const PipelineLayoutInfo& other) const noexcept {
             if(this->pushConstantRanges.size() != other.pushConstantRanges.size())
@@ -365,19 +365,19 @@ namespace kvk {
         struct RendererState*                                                        state;
 
         std::mutex                                                                   pipelineMutex;
-        unordered_map<std::string, Pipeline>                                         pipelines;
+        std::unordered_map<std::string, Pipeline>                                         pipelines;
 
         std::mutex                                                                   descriptorMutex;
-        unordered_map<std::string, DescriptorSet>                                    descriptors;
+        std::unordered_map<std::string, DescriptorSet>                                    descriptors;
 
         std::mutex                                                                   perFrameDescriptorMutex;
-        unordered_map<std::string, std::array<DescriptorSet, MAX_IN_FLIGHT_FRAMES>>  perFrameDescriptors;
+        std::unordered_map<std::string, std::array<DescriptorSet, MAX_IN_FLIGHT_FRAMES>>  perFrameDescriptors;
 
         std::mutex                                                                   descriptorLayoutMutex;
-        unordered_map<DescriptorSet, VkDescriptorSetLayout, DescriptorSetLayoutHash> descriptorLayouts;
+        std::unordered_map<DescriptorSet, VkDescriptorSetLayout, DescriptorSetLayoutHash> descriptorLayouts;
 
         std::mutex                                                                   pipelineLayoutMutex;
-        unordered_map<kvk::PipelineLayoutInfo, VkPipelineLayout, PipelineLayoutHash> pipelineLayouts;
+        std::unordered_map<kvk::PipelineLayoutInfo, VkPipelineLayout, PipelineLayoutHash> pipelineLayouts;
     };
 
     struct DescriptorSetBuilder {
@@ -386,7 +386,7 @@ namespace kvk {
         DescriptorWriter              writer;
         std::uint32_t                 count = 0;
         // used for image descriptor indexing
-        vector<VkDescriptorImageInfo> imageInfoVector;
+        std::vector<VkDescriptorImageInfo> imageInfoVector;
 
         DescriptorSetBuilder(Cache& cache);
 

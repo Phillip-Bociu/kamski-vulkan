@@ -100,8 +100,8 @@ namespace kvk {
         cmdSetPolygonMode(commandBuffer, polygonMode);
     }
 
-    ReturnCode readShaderFile(vector<std::uint32_t>& data,
-                              const char*            shaderPath) {
+    ReturnCode readShaderFile(std::vector<std::uint32_t>& data,
+                              const char*                 shaderPath) {
         KAMSKI_PROFILE();
         std::ifstream vs(shaderPath, std::ios::ate | std::ios::binary);
         if(!vs.is_open()) {
@@ -1289,14 +1289,14 @@ namespace kvk {
         }
         pipeline.layout = pipelineLayout;
 
-        vector<VkDescriptorSetLayout> descriptorSetLayouts;
-        vector<DescriptorSet>         descriptorSets;
+        std::vector<VkDescriptorSetLayout> descriptorSetLayouts;
+        std::vector<DescriptorSet>         descriptorSets;
 
         VkShaderModuleCreateInfo      vertexModuleCreateInfo;
         VkShaderModuleCreateInfo      fragmentModuleCreateInfo;
 
-        vector<uint32_t>              vertexSpirv;
-        vector<uint32_t>              fragmentSpirv;
+        std::vector<uint32_t>              vertexSpirv;
+        std::vector<uint32_t>              fragmentSpirv;
 
         const std::string             vertexPath        = std::string(shaderNames[SHADER_STAGE_VERTEX].begin(), shaderNames[SHADER_STAGE_VERTEX].end()) + std::string(".vertex.spv");
         const std::string             fragmentPath      = std::string(shaderNames[SHADER_STAGE_FRAGMENT].begin(), shaderNames[SHADER_STAGE_FRAGMENT].end()) + std::string(".pixel.spv");
@@ -1456,7 +1456,7 @@ namespace kvk {
         pipeline.layout                      = pipelineLayout;
 
         const std::string        computePath = std::string(shaderNames[SHADER_STAGE_COMPUTE].begin(), shaderNames[SHADER_STAGE_COMPUTE].end()) + std::string(".compute.spv");
-        vector<std::uint32_t>    computeSpirv;
+        std::vector<std::uint32_t> computeSpirv;
         VkShaderModuleCreateInfo computeModuleCreateInfo;
         kvk::ReturnCode          rc = readShaderFile(computeSpirv,
                                                      computePath.c_str());
@@ -2588,7 +2588,7 @@ namespace kvk {
 
 #ifdef KAMSKI_DEBUG
         if(!name.empty()) {
-            string layoutName(name.begin(), name.end());
+            std::string layoutName(name.begin(), name.end());
             layoutName                            += "_layout";
 
             VkDebugUtilsObjectNameInfoEXT nameInfo = {

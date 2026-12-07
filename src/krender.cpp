@@ -222,6 +222,10 @@ namespace kvk {
         if(!settings)
             return ReturnCode::WRONG_PARAMETERS;
 
+        state.headless            = settings->headless;
+        state.surface             = VK_NULL_HANDLE;
+        state.swapchain           = VK_NULL_HANDLE;
+
         VkApplicationInfo appInfo = {
             .sType              = VK_STRUCTURE_TYPE_APPLICATION_INFO,
             .pApplicationName   = settings->appName,
@@ -359,21 +363,25 @@ namespace kvk {
                     Surface creation
           =====================================*/
 
-        ReturnCode rc;
+        if(state.headless) {
+            logInfo("Headless: no surface or swapchain");
+        } else {
+            ReturnCode rc;
 #if !defined(KVK_GLFW)
 #if defined(_WIN32)
-        rc = createWin32Surface(state, settings->window);
+            rc = createWin32Surface(state, settings->window);
 #endif  // _WIN32
-        if(rc != ReturnCode::OK) {
-            return rc;
-        }
+            if(rc != ReturnCode::OK) {
+                return rc;
+            }
 #else  // KVK_GLFW
-        VK_CHECK(glfwCreateWindowSurface(state.instance,
-                                         settings->window,
-                                         nullptr,
-                                         &state.surface));
+            VK_CHECK(glfwCreateWindowSurface(state.instance,
+                                             settings->window,
+                                             nullptr,
+                                             &state.surface));
 #endif  // KVK_GLFW
-        logDebug("Surface created");
+            logDebug("Surface created");
+        }
 
         /*=====================================
                 Physical device selection
@@ -456,7 +464,7 @@ namespace kvk {
                         }
                     }
 
-                    if(!presentFamilyFound) {
+                    if(!presentFamilyFound && !state.headless) {
                         VkBool32 presentSupport = false;
                         vkGetPhysicalDeviceSurfaceSupportKHR(pd, i, state.surface, &presentSupport);
 
@@ -476,27 +484,36 @@ namespace kvk {
 
                     i++;
                 }
+
+                if(state.headless) {
+                    // nothing is presented: the present family is the graphics one, so it adds no queue
+                    state.presentFamilyIndex = state.graphicsFamilyIndex;
+                    presentFamilyFound       = graphicsFamilyFound;
+                }
+
                 if(!transferFamilyFound && !computeFamilyFound && !graphicsFamilyFound && !presentFamilyFound) {
                     continue;
                 }
 
-                std::uint32_t formatCount = 0;
-                vkGetPhysicalDeviceSurfaceFormatsKHR(pd, state.surface, &formatCount, nullptr);
-                std::uint32_t presentModeCount = 0;
-                vkGetPhysicalDeviceSurfacePresentModesKHR(pd, state.surface, &presentModeCount, nullptr);
+                if(!state.headless) {
+                    std::uint32_t formatCount = 0;
+                    vkGetPhysicalDeviceSurfaceFormatsKHR(pd, state.surface, &formatCount, nullptr);
+                    std::uint32_t presentModeCount = 0;
+                    vkGetPhysicalDeviceSurfacePresentModesKHR(pd, state.surface, &presentModeCount, nullptr);
 
-                if(formatCount == 0 || presentModeCount == 0) {
-                    continue;
+                    if(formatCount == 0 || presentModeCount == 0) {
+                        continue;
+                    }
+
+                    surfaceFormats.resize(formatCount);
+                    vkGetPhysicalDeviceSurfaceFormatsKHR(pd, state.surface, &formatCount, surfaceFormats.data());
+                    surfacePresentModes.resize(presentModeCount);
+                    vkGetPhysicalDeviceSurfacePresentModesKHR(pd, state.surface, &presentModeCount, surfacePresentModes.data());
+
+                    vkGetPhysicalDeviceSurfaceCapabilitiesKHR(pd,
+                                                              state.surface,
+                                                              &surfaceCapabilities);
                 }
-
-                surfaceFormats.resize(formatCount);
-                vkGetPhysicalDeviceSurfaceFormatsKHR(pd, state.surface, &formatCount, surfaceFormats.data());
-                surfacePresentModes.resize(presentModeCount);
-                vkGetPhysicalDeviceSurfacePresentModesKHR(pd, state.surface, &presentModeCount, surfacePresentModes.data());
-
-                vkGetPhysicalDeviceSurfaceCapabilitiesKHR(pd,
-                                                          state.surface,
-                                                          &surfaceCapabilities);
 
                 if(!dedicatedTransfer) {
                     logWarning("No dedidcated transfer queue family present");
@@ -537,12 +554,12 @@ namespace kvk {
         std::vector<VkDeviceQueueCreateInfo> queueCreateInfos;
         queueCreateInfos.reserve(uniqueQueueFamilies.size());
 
-        for(std::uint32_t qFam : uniqueQueueFamilies) {
-            float queuePriorities[2] = {
-                1.0f,
-                0.0f
-            };
+        const float queuePriorities[2] = {
+            1.0f,
+            0.0f
+        };
 
+        for(std::uint32_t qFam : uniqueQueueFamilies) {
             VkDeviceQueueCreateInfo queueCreateInfo = {
                 .sType            = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
                 .queueFamilyIndex = qFam,
@@ -725,52 +742,6 @@ namespace kvk {
                            &state.allocator);
 
 
-        /*=====================================
-                    Swapchain creation
-          =====================================*/
-
-        VkSurfaceFormatKHR chosenFormat = surfaceFormats[0];
-        for(const auto& availableFormat : surfaceFormats) {
-            if(availableFormat.format == VK_FORMAT_B8G8R8A8_SRGB && availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
-                chosenFormat = availableFormat;
-                break;
-            }
-        }
-        state.swapchainImageFormat         = chosenFormat;
-
-        VkPresentModeKHR chosenPresentMode = surfacePresentModes[0];
-        for(const VkPresentModeKHR pm : surfacePresentModes) {
-            if(pm == VK_PRESENT_MODE_IMMEDIATE_KHR) {
-                chosenPresentMode = pm;
-                break;
-            }
-        }
-        state.swapchainPresentMode = chosenPresentMode;
-        state.swapchainImageUsage  = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
-                                     (surfaceCapabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
-
-        logInfo("Presentmode: {}", static_cast<int>(chosenPresentMode));
-
-        VkExtent2D chosenExtent;
-
-        if(surfaceCapabilities.currentExtent.width != std::numeric_limits<std::uint32_t>::max()) {
-            chosenExtent = surfaceCapabilities.currentExtent;
-        } else {
-            chosenExtent = {
-                settings->width,
-                settings->height
-            };
-
-            chosenExtent.width  = std::clamp(chosenExtent.width, surfaceCapabilities.minImageExtent.width, surfaceCapabilities.maxImageExtent.width);
-            chosenExtent.height = std::clamp(chosenExtent.height, surfaceCapabilities.minImageExtent.height, surfaceCapabilities.maxImageExtent.height);
-        }
-        state.swapchainExtent    = chosenExtent;
-
-        std::uint32_t imageCount = surfaceCapabilities.minImageCount + 1;
-        if(surfaceCapabilities.maxImageCount > 0 && imageCount > surfaceCapabilities.maxImageCount) {
-            imageCount = surfaceCapabilities.maxImageCount;
-        }
-
         DescriptorAllocator::PoolSizeRatio ratios[] = {
             DescriptorAllocator::PoolSizeRatio{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 30 },
             DescriptorAllocator::PoolSizeRatio{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 30 },
@@ -782,15 +753,6 @@ namespace kvk {
 
         state.descriptors.init(state.device, 100000, ratios);
 
-        if(createSwapchain(state,
-                           chosenExtent,
-                           chosenFormat,
-                           chosenPresentMode,
-                           imageCount) != ReturnCode::OK) {
-            logError("Could not create swapchain");
-            return ReturnCode::UNKNOWN;
-        }
-
         VkSemaphoreCreateInfo semaphoreCreateInfo = {
             .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,
         };
@@ -800,11 +762,75 @@ namespace kvk {
             .flags = VK_FENCE_CREATE_SIGNALED_BIT,
         };
 
-        state.renderFinishedSemaphores.resize(imageCount);
-        for(int i = 0; i != imageCount; i++) {
-            if(vkCreateSemaphore(state.device, &semaphoreCreateInfo, nullptr, &state.renderFinishedSemaphores[i]) != VK_SUCCESS) {
-                logError("Could not create sync objects");
+        /*=====================================
+                    Swapchain creation
+          =====================================*/
+
+        if(state.headless) {
+            // what a windowed run picks, for the images the caller renders into instead
+            state.swapchainImageFormat = { VK_FORMAT_B8G8R8A8_SRGB, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR };
+            state.swapchainPresentMode = VK_PRESENT_MODE_IMMEDIATE_KHR;
+            state.swapchainImageUsage  = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+            state.swapchainExtent      = { settings->width, settings->height };
+            state.swapchainImageCount  = 0;
+        } else {
+            VkSurfaceFormatKHR chosenFormat = surfaceFormats[0];
+            for(const auto& availableFormat : surfaceFormats) {
+                if(availableFormat.format == VK_FORMAT_B8G8R8A8_SRGB && availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+                    chosenFormat = availableFormat;
+                    break;
+                }
+            }
+            state.swapchainImageFormat         = chosenFormat;
+
+            VkPresentModeKHR chosenPresentMode = surfacePresentModes[0];
+            for(const VkPresentModeKHR pm : surfacePresentModes) {
+                if(pm == VK_PRESENT_MODE_IMMEDIATE_KHR) {
+                    chosenPresentMode = pm;
+                    break;
+                }
+            }
+            state.swapchainPresentMode = chosenPresentMode;
+            state.swapchainImageUsage  = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
+                                         (surfaceCapabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+
+            logInfo("Presentmode: {}", static_cast<int>(chosenPresentMode));
+
+            VkExtent2D chosenExtent;
+
+            if(surfaceCapabilities.currentExtent.width != std::numeric_limits<std::uint32_t>::max()) {
+                chosenExtent = surfaceCapabilities.currentExtent;
+            } else {
+                chosenExtent = {
+                    settings->width,
+                    settings->height
+                };
+
+                chosenExtent.width  = std::clamp(chosenExtent.width, surfaceCapabilities.minImageExtent.width, surfaceCapabilities.maxImageExtent.width);
+                chosenExtent.height = std::clamp(chosenExtent.height, surfaceCapabilities.minImageExtent.height, surfaceCapabilities.maxImageExtent.height);
+            }
+            state.swapchainExtent    = chosenExtent;
+
+            std::uint32_t imageCount = surfaceCapabilities.minImageCount + 1;
+            if(surfaceCapabilities.maxImageCount > 0 && imageCount > surfaceCapabilities.maxImageCount) {
+                imageCount = surfaceCapabilities.maxImageCount;
+            }
+
+            if(createSwapchain(state,
+                               chosenExtent,
+                               chosenFormat,
+                               chosenPresentMode,
+                               imageCount) != ReturnCode::OK) {
+                logError("Could not create swapchain");
                 return ReturnCode::UNKNOWN;
+            }
+
+            state.renderFinishedSemaphores.resize(imageCount);
+            for(int i = 0; i != imageCount; i++) {
+                if(vkCreateSemaphore(state.device, &semaphoreCreateInfo, nullptr, &state.renderFinishedSemaphores[i]) != VK_SUCCESS) {
+                    logError("Could not create sync objects");
+                    return ReturnCode::UNKNOWN;
+                }
             }
         }
 
@@ -913,6 +939,11 @@ namespace kvk {
                                  const std::uint32_t x,
                                  const std::uint32_t y) {
         KAMSKI_PROFILE();
+        if(state.headless) {
+            logError("recreateSwapchain: there is no swapchain in headless mode");
+            return ReturnCode::UNKNOWN;
+        }
+
         vkDeviceWaitIdle(state.device);
         if(x == 0 || y == 0) {
             state.swapchainExtent.width  = x;
@@ -1316,7 +1347,6 @@ namespace kvk {
             .pCode    = vertexSpirv.data()
         };
 
-        // A pipeline without a fragment stage (e.g. a depth-only pass) has no module to load.
         if(!shaderNames[SHADER_STAGE_FRAGMENT].empty()) {
             kvk::ReturnCode rc = readShaderFile(fragmentSpirv,
                                                 fragmentPath.c_str());
@@ -2204,14 +2234,18 @@ namespace kvk {
                 assert(false);
             }
         }
-        std::uint32_t imageIndex;
+        std::uint32_t imageIndex = 0;
+        VkResult      result     = VK_SUCCESS;
 
-        VkResult      result      = vkAcquireNextImageKHR(state.device,
-                                                          state.swapchain,
-                                                          std::numeric_limits<std::uint64_t>::max(),
-                                                          frame.imageAvailableSemaphore,
-                                                          VK_NULL_HANDLE,
-                                                          &imageIndex);
+        // headless: nothing to acquire, the caller renders into its own images
+        if(!state.headless) {
+            result = vkAcquireNextImageKHR(state.device,
+                                           state.swapchain,
+                                           std::numeric_limits<std::uint64_t>::max(),
+                                           frame.imageAvailableSemaphore,
+                                           VK_NULL_HANDLE,
+                                           &imageIndex);
+        }
         frame.swapchainImageIndex = imageIndex;
 
         vkResetFences(state.device,
@@ -2264,8 +2298,16 @@ namespace kvk {
             .commandBufferCount   = 1,
             .pCommandBuffers      = &frame.commandBuffer,
             .signalSemaphoreCount = 1,
-            .pSignalSemaphores    = &state.renderFinishedSemaphores[frame.swapchainImageIndex],
+            .pSignalSemaphores    = state.headless ? nullptr : &state.renderFinishedSemaphores[frame.swapchainImageIndex],
         };
+
+        // headless: no acquire to wait on, no present to signal
+        if(state.headless) {
+            submitInfo.waitSemaphoreCount   = 0;
+            submitInfo.pWaitSemaphores      = nullptr;
+            submitInfo.pWaitDstStageMask    = nullptr;
+            submitInfo.signalSemaphoreCount = 0;
+        }
 
         std::lock_guard lck(frame.queue->submitMutex);
         if(VkResult res = vkQueueSubmit(frame.queue->handle,
@@ -2274,6 +2316,10 @@ namespace kvk {
                                         frame.inFlightFence)) {
             logError("Queue submit failed: {}", res);
             return ReturnCode::UNKNOWN;
+        }
+
+        if(state.headless) {
+            return ReturnCode::OK;
         }
 
         VkPresentInfoKHR presentInfo = {

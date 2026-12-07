@@ -38,13 +38,13 @@
 
 #endif
 
-#define VK_CHECK(call)                                 \
-    do {                                               \
-        VkResult result = call;                        \
-        if(result != VK_SUCCESS) {                     \
+#define VK_CHECK(call)                                     \
+    do {                                                   \
+        VkResult result = call;                            \
+        if(result != VK_SUCCESS) {                         \
             logError("{} failed: {}", #call, int(result)); \
-            return ReturnCode::UNKNOWN;                \
-        }                                              \
+            return ReturnCode::UNKNOWN;                    \
+        }                                                  \
     } while(0)
 
 namespace kvk {
@@ -62,6 +62,8 @@ namespace kvk {
 #else
         GLFWwindow* window;
 #endif
+
+        bool headless = false;
     };
 
     struct Pipeline {
@@ -276,7 +278,7 @@ namespace kvk {
         std::vector<VkPushConstantRange>   pushConstantRanges;
         std::vector<VkDescriptorSetLayout> layouts;
 
-        bool                          operator==(const PipelineLayoutInfo& other) const noexcept {
+        bool                               operator==(const PipelineLayoutInfo& other) const noexcept {
             if(this->pushConstantRanges.size() != other.pushConstantRanges.size())
                 return false;
             if(this->layouts.size() != other.layouts.size())
@@ -362,29 +364,29 @@ namespace kvk {
     };
 
     struct Cache {
-        struct RendererState*                                                        state;
+        struct RendererState*                                                             state;
 
-        std::mutex                                                                   pipelineMutex;
+        std::mutex                                                                        pipelineMutex;
         std::unordered_map<std::string, Pipeline>                                         pipelines;
 
-        std::mutex                                                                   descriptorMutex;
+        std::mutex                                                                        descriptorMutex;
         std::unordered_map<std::string, DescriptorSet>                                    descriptors;
 
-        std::mutex                                                                   perFrameDescriptorMutex;
+        std::mutex                                                                        perFrameDescriptorMutex;
         std::unordered_map<std::string, std::array<DescriptorSet, MAX_IN_FLIGHT_FRAMES>>  perFrameDescriptors;
 
-        std::mutex                                                                   descriptorLayoutMutex;
+        std::mutex                                                                        descriptorLayoutMutex;
         std::unordered_map<DescriptorSet, VkDescriptorSetLayout, DescriptorSetLayoutHash> descriptorLayouts;
 
-        std::mutex                                                                   pipelineLayoutMutex;
+        std::mutex                                                                        pipelineLayoutMutex;
         std::unordered_map<kvk::PipelineLayoutInfo, VkPipelineLayout, PipelineLayoutHash> pipelineLayouts;
     };
 
     struct DescriptorSetBuilder {
-        Cache&                        cache;
-        Descriptor                    descriptors[64];
-        DescriptorWriter              writer;
-        std::uint32_t                 count = 0;
+        Cache&                             cache;
+        Descriptor                         descriptors[64];
+        DescriptorWriter                   writer;
+        std::uint32_t                      count = 0;
         // used for image descriptor indexing
         std::vector<VkDescriptorImageInfo> imageInfoVector;
 
@@ -620,7 +622,9 @@ namespace kvk {
 
         //
         // Swapchain stuff
-        //
+
+        // no surface, swapchain or present: see InitSettings::headless
+        bool                                          headless;
         VkSwapchainKHR                                swapchain;
         std::uint32_t                                 swapchainImageCount;
         std::vector<VkImage>                          swapchainImages;

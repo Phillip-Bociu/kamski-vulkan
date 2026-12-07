@@ -747,7 +747,7 @@ namespace kvk {
         }
         state.swapchainPresentMode = chosenPresentMode;
         state.swapchainImageUsage  = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
-                                    (surfaceCapabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+                                     (surfaceCapabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
 
         logInfo("Presentmode: {}", static_cast<int>(chosenPresentMode));
 
@@ -858,11 +858,12 @@ namespace kvk {
             .oldSwapchain          = oldSwapchain
         };
 
-        if(vkCreateSwapchainKHR(state.device,
-                                &swapchainCreateInfo,
-                                nullptr,
-                                &state.swapchain) != VK_SUCCESS) {
-            logError("Could not create swapchain");
+        if(VkResult rc = vkCreateSwapchainKHR(state.device,
+                                              &swapchainCreateInfo,
+                                              nullptr,
+                                              &state.swapchain);
+           rc != VK_SUCCESS) {
+            logError("Could not create swapchain: {}", rc);
             return ReturnCode::UNKNOWN;
         }
 
@@ -1292,18 +1293,18 @@ namespace kvk {
         std::vector<VkDescriptorSetLayout> descriptorSetLayouts;
         std::vector<DescriptorSet>         descriptorSets;
 
-        VkShaderModuleCreateInfo      vertexModuleCreateInfo;
-        VkShaderModuleCreateInfo      fragmentModuleCreateInfo;
+        VkShaderModuleCreateInfo           vertexModuleCreateInfo;
+        VkShaderModuleCreateInfo           fragmentModuleCreateInfo;
 
         std::vector<uint32_t>              vertexSpirv;
         std::vector<uint32_t>              fragmentSpirv;
 
-        const std::string             vertexPath        = std::string(shaderNames[SHADER_STAGE_VERTEX].begin(), shaderNames[SHADER_STAGE_VERTEX].end()) + std::string(".vertex.spv");
-        const std::string             fragmentPath      = std::string(shaderNames[SHADER_STAGE_FRAGMENT].begin(), shaderNames[SHADER_STAGE_FRAGMENT].end()) + std::string(".pixel.spv");
-        VkPushConstantRange           pushConstantRange = {};
+        const std::string                  vertexPath        = std::string(shaderNames[SHADER_STAGE_VERTEX].begin(), shaderNames[SHADER_STAGE_VERTEX].end()) + std::string(".vertex.spv");
+        const std::string                  fragmentPath      = std::string(shaderNames[SHADER_STAGE_FRAGMENT].begin(), shaderNames[SHADER_STAGE_FRAGMENT].end()) + std::string(".pixel.spv");
+        VkPushConstantRange                pushConstantRange = {};
 
-        kvk::ReturnCode               rc                = readShaderFile(vertexSpirv,
-                                                                         vertexPath.c_str());
+        kvk::ReturnCode                    rc                = readShaderFile(vertexSpirv,
+                                                                              vertexPath.c_str());
         if(rc != kvk::ReturnCode::OK) {
             logError("Could not create shader module from {}: {}", vertexPath.c_str(), static_cast<int>(rc));
             return rc;
@@ -1453,13 +1454,13 @@ namespace kvk {
         if(pipeline.handle != VK_NULL_HANDLE) {
             vkDestroyPipeline(device, pipeline.handle, nullptr);
         }
-        pipeline.layout                      = pipelineLayout;
+        pipeline.layout                        = pipelineLayout;
 
-        const std::string        computePath = std::string(shaderNames[SHADER_STAGE_COMPUTE].begin(), shaderNames[SHADER_STAGE_COMPUTE].end()) + std::string(".compute.spv");
+        const std::string          computePath = std::string(shaderNames[SHADER_STAGE_COMPUTE].begin(), shaderNames[SHADER_STAGE_COMPUTE].end()) + std::string(".compute.spv");
         std::vector<std::uint32_t> computeSpirv;
-        VkShaderModuleCreateInfo computeModuleCreateInfo;
-        kvk::ReturnCode          rc = readShaderFile(computeSpirv,
-                                                     computePath.c_str());
+        VkShaderModuleCreateInfo   computeModuleCreateInfo;
+        kvk::ReturnCode            rc = readShaderFile(computeSpirv,
+                                                       computePath.c_str());
         if(rc != kvk::ReturnCode::OK) {
             logError("Could not create shader module from {}: {}", computePath.c_str(), static_cast<int>(rc));
             return rc;

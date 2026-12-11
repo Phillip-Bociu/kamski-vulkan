@@ -386,10 +386,17 @@ namespace kvk {
         /*=====================================
                 Physical device selection
           =====================================*/
-        const char* desiredDeviceExtensions[] = {
+        const char* requiredDeviceExtensions[] = {
             VK_KHR_SWAPCHAIN_EXTENSION_NAME,
             VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME,
             VK_KHR_SHADER_MAXIMAL_RECONVERGENCE_EXTENSION_NAME,
+        };
+
+        const char* rayTracingDeviceExtensions[] = {
+            VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME,
+            VK_KHR_PIPELINE_LIBRARY_EXTENSION_NAME,
+            VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME,
+            VK_KHR_RAY_QUERY_EXTENSION_NAME,
         };
 
         state.physicalDevice = VK_NULL_HANDLE;
@@ -417,6 +424,8 @@ namespace kvk {
             vkGetPhysicalDeviceProperties2(pd, &prop2);
             logDebug("GPU: {}", prop2.properties.deviceName);
 
+            ExtensionSupport support = {};
+
             if(prop2.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) {
                 bool          graphicsFamilyFound = false;
                 bool          presentFamilyFound  = false;
@@ -430,7 +439,9 @@ namespace kvk {
                 std::vector<VkExtensionProperties> deviceExtensions(extensionCount);
                 vkEnumerateDeviceExtensionProperties(pd, nullptr, &extensionCount, deviceExtensions.data());
 
-                const bool extensionsSupported = checkRequestedExtensions(desiredDeviceExtensions, deviceExtensions, prop2.properties.deviceName);
+                const bool extensionsSupported = checkRequestedExtensions(requiredDeviceExtensions, deviceExtensions, prop2.properties.deviceName);
+                support.rayTracing             = checkRequestedExtensions(rayTracingDeviceExtensions, deviceExtensions, prop2.properties.deviceName);
+
                 const bool featuresSupported   = checkRequiredDeviceFeatures(pd, deviceExtensions, prop2.properties.deviceName);
                 if(!extensionsSupported || !featuresSupported) {
                     continue;
@@ -519,9 +530,10 @@ namespace kvk {
                     logWarning("No dedidcated transfer queue family present");
                 }
 
-                state.physicalDevice = pd;
-                state.limits         = prop2.properties.limits;
-                state.subgroupProps  = subgroupProps;
+                state.physicalDevice      = pd;
+                state.supportedExtensions = support;
+                state.limits              = prop2.properties.limits;
+                state.subgroupProps       = subgroupProps;
 
                 break;
             }
@@ -577,7 +589,7 @@ namespace kvk {
         VK_CHECK(vkEnumerateDeviceExtensionProperties(state.physicalDevice, nullptr, &deviceExtensionCount, nullptr));
         std::vector<VkExtensionProperties> availableDeviceExtensions(deviceExtensionCount);
         VK_CHECK(vkEnumerateDeviceExtensionProperties(state.physicalDevice, nullptr, &deviceExtensionCount, availableDeviceExtensions.data()));
-        DynamicStateFeatures             dynamicStateFeatures(availableDeviceExtensions, desiredDeviceExtensions, &maximalReconvergenceFeatures);
+        DynamicStateFeatures             dynamicStateFeatures(availableDeviceExtensions, requiredDeviceExtensions, &maximalReconvergenceFeatures);
         VkPhysicalDeviceVulkan14Features features14 = {
             .sType          = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_FEATURES,
             .pNext          = dynamicStateFeatures.chain,
@@ -711,11 +723,13 @@ namespace kvk {
             return ReturnCode::UNKNOWN;
         }
         logDebug("Logical device created");
-        cmdSetPolygonMode = (PFN_vkCmdSetPolygonModeEXT)vkGetDeviceProcAddr(state.device, "vkCmdSetPolygonModeEXT");
+        cmdSetPolygonMode         = (PFN_vkCmdSetPolygonModeEXT)vkGetDeviceProcAddr(state.device, "vkCmdSetPolygonModeEXT");
 
-        state.queues      = new Queue[uniqueQueueFamilies.size()];
-        state.queueCount  = uniqueQueueFamilies.size();
-        std::uint32_t i   = 0;
+        state.queues              = new Queue[uniqueQueueFamilies.size()];
+        state.queueCount          = uniqueQueueFamilies.size();
+        state.supportedExtensions = support;
+
+        std::uint32_t i           = 0;
         for(std::uint32_t qFam : uniqueQueueFamilies) {
             if(createQueue(state.queues[i],
                            state,

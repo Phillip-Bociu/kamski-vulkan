@@ -599,6 +599,10 @@ namespace kvk {
     };
 
 
+    struct ExtensionSupport {
+        bool rayTracing : 1;
+    };
+
     struct RendererState {
         std::uint32_t                                 currentFrame;
 
@@ -619,6 +623,10 @@ namespace kvk {
 
         DescriptorAllocator                           descriptors;
         FrameData                                     frames[MAX_IN_FLIGHT_FRAMES];
+
+        // Extension support
+
+        ExtensionSupport                              supportedExtensions;
 
         //
         // Swapchain stuff
